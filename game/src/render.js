@@ -31,9 +31,19 @@ function wrapText(ctx, text, maxWidth) {
 function plaque(ctx, x, y, w, h, alpha = 0.82) {
   ctx.save();
   ctx.globalAlpha = alpha;
-  ctx.fillStyle = '#12242c';
+  const g = ctx.createLinearGradient(0, y, 0, y + h);
+  g.addColorStop(0, '#1a3038');
+  g.addColorStop(0.5, '#12242c');
+  g.addColorStop(1, '#0b181e');
+  ctx.fillStyle = g;
   ctx.beginPath();
   ctx.roundRect(x, y, w, h, 8);
+  ctx.fill();
+  // A warm sheen along the top edge, as if the lamp light catches the plaque.
+  ctx.globalAlpha = alpha * 0.5;
+  ctx.fillStyle = '#ffcf7a';
+  ctx.beginPath();
+  ctx.roundRect(x + 3, y + 2, w - 6, 3, 2);
   ctx.fill();
   ctx.globalAlpha = 1;
   ctx.strokeStyle = 'rgba(217,164,65,0.7)';
@@ -44,6 +54,13 @@ function plaque(ctx, x, y, w, h, alpha = 0.82) {
   ctx.restore();
 }
 
+/* Deterministic parchment grain so the panels never shimmer between frames. */
+let parchSeed = 424243;
+function prand() {
+  parchSeed = (parchSeed * 1103515245 + 12345) & 0x7fffffff;
+  return parchSeed / 0x7fffffff;
+}
+
 function parchmentPanel(ctx, x, y, w, h) {
   const g = ctx.createLinearGradient(0, y, 0, y + h);
   g.addColorStop(0, '#f7e9c2');
@@ -52,6 +69,39 @@ function parchmentPanel(ctx, x, y, w, h) {
   ctx.beginPath();
   ctx.roundRect(x, y, w, h, 10);
   ctx.fill();
+  ctx.save();
+  ctx.beginPath();
+  ctx.roundRect(x, y, w, h, 10);
+  ctx.clip();
+  // Fibres and age spots in the paper, a darker toasted edge, and a lamp-lit top.
+  ctx.lineCap = 'round';
+  for (let i = 0; i < Math.round((w * h) / 2600); i += 1) {
+    const fx = x + prand() * w;
+    const fy = y + prand() * h;
+    ctx.strokeStyle = prand() > 0.5 ? 'rgba(150,110,50,1)' : 'rgba(255,252,240,1)';
+    ctx.globalAlpha = 0.05 + prand() * 0.06;
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(fx, fy);
+    ctx.lineTo(fx + 4 + prand() * 9, fy + (prand() - 0.5) * 2);
+    ctx.stroke();
+  }
+  ctx.globalAlpha = 1;
+  for (const [sx, sy, sr] of [[0.12, 0.8, 26], [0.86, 0.2, 20], [0.7, 0.9, 30]]) {
+    const stain = ctx.createRadialGradient(x + w * sx, y + h * sy, 1, x + w * sx, y + h * sy, sr);
+    stain.addColorStop(0, 'rgba(160,110,45,0.13)');
+    stain.addColorStop(1, 'rgba(160,110,45,0)');
+    ctx.fillStyle = stain;
+    ctx.fillRect(x, y, w, h);
+  }
+  const edge = ctx.createLinearGradient(0, y, 0, y + h);
+  edge.addColorStop(0, 'rgba(255,255,248,0.35)');
+  edge.addColorStop(0.12, 'rgba(255,255,248,0)');
+  edge.addColorStop(0.88, 'rgba(120,80,30,0)');
+  edge.addColorStop(1, 'rgba(120,80,30,0.28)');
+  ctx.fillStyle = edge;
+  ctx.fillRect(x, y, w, h);
+  ctx.restore();
   ctx.strokeStyle = '#8a6420';
   ctx.lineWidth = 2.5;
   ctx.beginPath();
@@ -147,6 +197,31 @@ export function createRenderer(canvas) {
     wood.addColorStop(1, '#3a2812');
     ctx.fillStyle = wood;
     ctx.fillRect(0, y, FIELD.width, 48);
+    // Wood grain along the strip and a knot, so the bar reads as the desk's own timber.
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(0, y + 4, FIELD.width, 44);
+    ctx.clip();
+    ctx.lineCap = 'round';
+    for (let i = 0; i < 46; i += 1) {
+      const gy = y + 6 + prand() * 40;
+      const gx = prand() * FIELD.width;
+      const gl = 40 + prand() * 120;
+      ctx.strokeStyle = prand() > 0.45 ? 'rgba(235,190,120,1)' : 'rgba(22,12,4,1)';
+      ctx.globalAlpha = 0.05 + prand() * 0.08;
+      ctx.lineWidth = 1 + prand();
+      ctx.beginPath();
+      ctx.moveTo(gx, gy);
+      ctx.quadraticCurveTo(gx + gl / 2, gy + (prand() - 0.5) * 2.4, gx + gl, gy);
+      ctx.stroke();
+    }
+    ctx.globalAlpha = 1;
+    ctx.strokeStyle = 'rgba(24,12,4,0.6)';
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    ctx.ellipse(1120, y + 26, 6, 3.4, 0, 0, TAU);
+    ctx.stroke();
+    ctx.restore();
     ctx.fillStyle = PALETTE.brass;
     ctx.fillRect(0, y, FIELD.width, 3);
     ctx.fillStyle = 'rgba(0,0,0,0.35)';
@@ -190,17 +265,47 @@ export function createRenderer(canvas) {
   function drawTitle(state, t) {
     ctx.fillStyle = 'rgba(6,18,24,0.55)';
     ctx.fillRect(0, 0, FIELD.width, FIELD.sceneHeight);
-    // Title crest: a small lamp emblem.
+    // Title crest: the great lamp in miniature — brass ring, Fresnel circles, hot core,
+    // with a halo and two short rays.
     ctx.save();
     ctx.translate(640, 78);
+    const halo = ctx.createRadialGradient(0, 0, 4, 0, 0, 52);
+    halo.addColorStop(0, 'rgba(255,220,140,0.55)');
+    halo.addColorStop(1, 'rgba(255,220,140,0)');
+    ctx.fillStyle = halo;
+    ctx.fillRect(-52, -52, 104, 104);
+    ctx.strokeStyle = 'rgba(255,220,140,0.65)';
+    ctx.lineWidth = 3;
+    ctx.lineCap = 'round';
+    for (const a of [-0.5, 0.5, Math.PI - 0.5, Math.PI + 0.5]) {
+      ctx.beginPath();
+      ctx.moveTo(Math.cos(a) * 34, Math.sin(a) * 34);
+      ctx.lineTo(Math.cos(a) * 44, Math.sin(a) * 44);
+      ctx.stroke();
+    }
+    ctx.fillStyle = PALETTE.brassDark;
+    ctx.beginPath();
+    ctx.arc(0, 0, 27, 0, TAU);
+    ctx.fill();
     ctx.fillStyle = PALETTE.brassBright;
     ctx.beginPath();
-    ctx.arc(0, 0, 26, 0, TAU);
+    ctx.arc(0, 0, 24, 0, TAU);
     ctx.fill();
-    ctx.fillStyle = PALETTE.lampHot;
+    const core = ctx.createRadialGradient(-5, -6, 1, 0, 0, 19);
+    core.addColorStop(0, '#fffbe0');
+    core.addColorStop(0.6, PALETTE.lampHot);
+    core.addColorStop(1, '#ffb347');
+    ctx.fillStyle = core;
     ctx.beginPath();
     ctx.arc(0, 0, 18, 0, TAU);
     ctx.fill();
+    ctx.strokeStyle = 'rgba(255,252,230,0.8)';
+    ctx.lineWidth = 1.4;
+    for (const r of [6, 11, 15]) {
+      ctx.beginPath();
+      ctx.arc(0, 0, r, 0, TAU);
+      ctx.stroke();
+    }
     ctx.restore();
 
     ctx.textAlign = 'center';
@@ -309,6 +414,18 @@ export function createRenderer(canvas) {
       groundShadow(ctx, 936, 372, 52, 7, 0.3);
       ctx.drawImage(sprites.gullPerched, 862, 262, 150, 116);
     }
+
+    // Scene cohesion: the whole room sits in the lamp's warm air — a soft glow pooled
+    // around the great lamp (stronger when it burns, ember-faint from the keeper's
+    // lantern when it does not) and a gentle darkening at the frame's edges.
+    ctx.save();
+    const air = ctx.createRadialGradient(640, 170, 30, 640, 170, 560);
+    air.addColorStop(0, state.lampLit ? 'rgba(255,196,105,0.20)' : 'rgba(255,180,95,0.08)');
+    air.addColorStop(0.6, 'rgba(255,170,85,0.03)');
+    air.addColorStop(1, 'rgba(4,14,20,0.20)');
+    ctx.fillStyle = air;
+    ctx.fillRect(0, 0, FIELD.width, FIELD.sceneHeight);
+    ctx.restore();
 
     // Golden glints on every hotspot that can be used right now.
     if (state.screen === 'play' && !state.logOpen && state.dialogue.length === 0 && !state.gullFlight) {
