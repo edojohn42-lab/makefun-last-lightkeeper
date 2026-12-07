@@ -7,11 +7,30 @@
 export const ITEM_SARDINES = 'sardines';
 export const ITEM_KEY = 'key';
 export const ITEM_OIL = 'oil';
+/* Campaign items (Nights 2–4). Appended only — the three Night 1 items above are
+ * untouched. Rope, Compass and the rest are defined now so later nights only add
+ * story, never item plumbing; Night 2 uses lens, cloth, nails and fish. */
+export const ITEM_LENS = 'lens';
+export const ITEM_ROPE = 'rope';
+export const ITEM_COMPASS = 'compass';
+export const ITEM_PHOTO = 'photo';
+export const ITEM_AID = 'aid';
+export const ITEM_CLOTH = 'cloth';
+export const ITEM_NAILS = 'nails';
+export const ITEM_FISH = 'fish';
 
 export const ITEM_DEFS = {
   [ITEM_SARDINES]: { name: 'Tin of Sardines', verb: 'Offer' },
   [ITEM_KEY]: { name: 'Brass Key', verb: 'Unlock' },
   [ITEM_OIL]: { name: 'Oil Can', verb: 'Fill Lamp' },
+  [ITEM_LENS]: { name: 'Spare Lens', verb: 'Fit Lens' },
+  [ITEM_ROPE]: { name: 'Rope', verb: 'Lower' },
+  [ITEM_COMPASS]: { name: 'Compass', verb: 'Read' },
+  [ITEM_PHOTO]: { name: 'Old Photo', verb: 'Look' },
+  [ITEM_AID]: { name: 'First-Aid Kit', verb: 'Open' },
+  [ITEM_CLOTH]: { name: 'Sail Cloth', verb: 'Patch' },
+  [ITEM_NAILS]: { name: 'Nails', verb: 'Nail' },
+  [ITEM_FISH]: { name: 'Fish', verb: 'Offer' },
 };
 
 /** A fresh inventory: the keeper starts the night with only the sardines. */
